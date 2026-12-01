@@ -1,6 +1,14 @@
 --========================================================--
 --  Levian Hub - template (5 tab, isi toggle)
 --  Ganti isi callback `function(state) ... end` sesuai kebutuhan
+if game.GameId ~= 6035872082 then
+    return
+end
+
+if not game:IsLoaded() then
+    game.Loaded:Wait()
+end
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
