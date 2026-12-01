@@ -1,6 +1,24 @@
 --========================================================--
 --  Levian Hub - template (5 tab, isi toggle)
 --  Ganti isi callback `function(state) ... end` sesuai kebutuhan
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local SoundService = game:GetService("SoundService")
+local TeleportService = game:GetService("TeleportService")
+local VirtualInputManager = pcall(function() return game:GetService("VirtualInputManager") end) and game:GetService("VirtualInputManager") or nil
+
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+    Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    LocalPlayer = Players.LocalPlayer
+end
+
+local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 --========================================================--
 
 -- Cara memuat library (pilih salah satu, hapus yang tidak dipakai)
