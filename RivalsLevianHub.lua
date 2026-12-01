@@ -1,7 +1,17 @@
 --========================================================--
 --  Levian Hub - template (5 tab, isi toggle)
 --  Ganti isi callback `function(state) ... end` sesuai kebutuhan
-print("sten1")
+local UI
+do
+	local ok, res = pcall(function()
+		return loadstring(game:HttpGet("https://levianstore.my.id/LevianUI.lua"))()
+	end)
+	if ok and res then
+		UI = res
+	else
+		UI = loadstring(readfile("LevianUI.lua"))()
+	end
+end
 if game.GameId ~= 6035872082 then
     return
 end
@@ -11,11 +21,13 @@ if not game:IsLoaded() then
 end
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local LP = Players.LocalPlay
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
-local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local SoundService = game:GetService("SoundService")
 local TeleportService = game:GetService("TeleportService")
