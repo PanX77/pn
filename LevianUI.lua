@@ -16,7 +16,7 @@ local Theme = {
 }
 
 Library.GuiName = "Levian Hub GUI"
-Library.LogoUrl = "https://levianstore.my.id/levian_logo.png"
+Library.LogoUrl = "https://raw.githubusercontent.com/PanX77/Levian/refs/heads/main/levian_logo.png"
 
 local function new(class, props, parent)
 	local o = Instance.new(class)
@@ -296,9 +296,12 @@ function Library.CreateMain(...)
 	local win = new("Frame", {
 		BackgroundColor3 = Theme.Bg,
 		Size = UDim2.new(0, 500, 0, 320),
-		Position = UDim2.new(0.5, -250, 0.5, -160),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
 		ClipsDescendants = true,
 	}, gui)
+	-- skala otomatis: jendela 500x320 dikecilkan kalau layar HP tidak cukup
+	local scaler = new("UIScale", {}, win)
 	corner(win, 10)
 	new("UIStroke", { Color = Theme.Accent, Transparency = 0.6, Thickness = 1 }, win)
 
@@ -328,7 +331,7 @@ function Library.CreateMain(...)
 	local side = new("ScrollingFrame", {
 		BackgroundColor3 = Theme.Panel,
 		Position = UDim2.new(0, 8, 0, 44),
-		Size = UDim2.new(0, 130, 1, -52),
+		Size = UDim2.new(0, 130, 1, -102), -- sisakan ruang untuk profil
 		ScrollBarThickness = 2,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -343,6 +346,44 @@ function Library.CreateMain(...)
 		Position = UDim2.new(0, 146, 0, 44),
 		Size = UDim2.new(1, -154, 1, -52),
 	}, win)
+
+	-- profil pemain di kiri bawah (dibungkus pcall supaya tidak pernah menggagalkan menu)
+	pcall(function()
+		local lp = Players.LocalPlayer
+		local card = new("Frame", {
+			Name = "LevianProfile",
+			BackgroundColor3 = Theme.Panel,
+			Position = UDim2.new(0, 8, 1, -50),
+			Size = UDim2.new(0, 130, 0, 42),
+			Active = true,
+		}, win)
+		corner(card, 8)
+		local avatar = new("ImageLabel", {
+			BackgroundColor3 = Theme.Element,
+			Position = UDim2.new(0, 5, 0.5, -16),
+			Size = UDim2.new(0, 32, 0, 32),
+		}, card)
+		corner(avatar, 16)
+		local nick = label(card, "", 13, Theme.Text, true)
+		nick.Position, nick.Size = UDim2.new(0, 43, 0, 5), UDim2.new(1, -47, 0, 17)
+		nick.TextTruncate = Enum.TextTruncate.AtEnd
+		local ver = label(card, "Free Version", 11, Theme.Accent)
+		ver.Position, ver.Size = UDim2.new(0, 43, 0, 22), UDim2.new(1, -47, 0, 14)
+
+		local hidden = spec.HideName == true
+		local function render()
+			nick.Text = hidden and "Hidden" or lp.DisplayName
+			avatar.Image = hidden and "" or ("rbxthumb://type=AvatarHeadShot&id=" .. lp.UserId .. "&w=48&h=48")
+		end
+		render()
+		-- klik / ketuk profil untuk menyembunyikan atau menampilkan nama
+		card.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+				hidden = not hidden
+				render()
+			end
+		end)
+	end)
 
 	-- tombol melayang untuk buka/tutup
 	local tgui = new("ScreenGui", { Name = "LevianUI Toggle", ResetOnSpawn = false, DisplayOrder = 999 })
@@ -361,12 +402,82 @@ function Library.CreateMain(...)
 	task.spawn(function()
 		Library.ApplyLogo(fab)
 	end)
+	-- lapisan pemudar: tetap Frame biasa, ringan, dan tidak mengubah struktur jendela
+	local veil = new("Frame", {
+		Name = "LevianVeil",
+		BackgroundColor3 = Theme.Bg,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 1, 0),
+		ZIndex = 50,
+		Visible = false,
+	}, win)
+	corner(veil, 10)
+
+	local function animate(o, props, t, direction)
+		TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quint, direction), props):Play()
+	end
+
+	local baseScale, shown, animId = 1, true, 0
+	local function fitScale()
+		pcall(function()
+			local vp = workspace.CurrentCamera.ViewportSize
+			if vp.X > 0 and vp.Y > 0 then
+				baseScale = math.clamp(math.min(vp.X * 0.95 / 500, vp.Y * 0.85 / 320), 0.5, 1)
+			end
+		end)
+		scaler.Scale = baseScale
+	end
+	fitScale()
+	pcall(function() -- ikut menyesuaikan saat HP diputar
+		local conn
+		conn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			if not gui.Parent then
+				conn:Disconnect()
+				return
+			end
+			fitScale()
+		end)
+	end)
+
 	local function setVisible(v)
+		v = v and true or false
 		getgenv().UIToggled = v
-		win.Visible = v
+		if v == shown then
+			return
+		end
+		shown = v
+		animId += 1
+		local id = animId
+		if v then
+			if not win.Visible then
+				scaler.Scale = baseScale * 0.85
+				veil.BackgroundTransparency = 0
+			end
+			veil.Visible = true
+			win.Visible = true
+			animate(scaler, { Scale = baseScale }, 0.35, Enum.EasingDirection.Out)
+			animate(veil, { BackgroundTransparency = 1 }, 0.35, Enum.EasingDirection.Out)
+			task.delay(0.35, function()
+				if id == animId then
+					veil.Visible = false
+				end
+			end)
+		else
+			-- mengecil sampai habis supaya tidak ada kotak yang tertinggal
+			veil.Visible = false
+			TweenService:Create(scaler, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
+			task.delay(0.22, function()
+				if id == animId then
+					win.Visible = false
+					veil.Visible = false
+					scaler.Scale = baseScale
+				end
+			end)
+		end
 	end
 	fab.MouseButton1Click:Connect(function()
-		setVisible(not win.Visible)
+		setVisible(not shown)
 	end)
 	minBtn.MouseButton1Click:Connect(function()
 		setVisible(false)
